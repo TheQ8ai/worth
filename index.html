@@ -253,7 +253,9 @@ header.top p.ar{font-size:15.5px;color:var(--fg);opacity:.85}
 .scene svg{width:100%;height:100%}
 #bolt{position:fixed;left:0;top:0;z-index:6;pointer-events:none}
 header.top{position:relative;z-index:2;min-height:118px;align-items:flex-end!important;padding-top:2px}
-header.top h1,header.top p{text-shadow:none}
+header.top h1,header.top p{text-shadow:0 0 12px var(--bg),0 0 3px var(--bg)}
+.scene{opacity:.5;transition:opacity .8s}
+.scene.on{opacity:.8}
 .scene.iso{--anatomy-paper:color-mix(in srgb,var(--bg) 88%,#fff);--anatomy-face:color-mix(in srgb,var(--bg) 80%,#fff);--anatomy-top:color-mix(in srgb,var(--bg) 78%,#fff);
   --anatomy-shade-0:color-mix(in srgb,var(--bg) 94%,#fff);--anatomy-shade-1:color-mix(in srgb,var(--bg) 91%,#fff);--anatomy-shade-2:color-mix(in srgb,var(--bg) 88%,#fff);--anatomy-shade-3:color-mix(in srgb,var(--bg) 85%,#fff);
   --anatomy-hi:color-mix(in srgb,var(--fg) 82%,transparent);--anatomy-mid:color-mix(in srgb,var(--fg) 45%,transparent);--anatomy-lo:color-mix(in srgb,var(--fg) 24%,transparent);--anatomy-faint:color-mix(in srgb,var(--fg) 12%,transparent);
@@ -304,6 +306,19 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background-color:
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 40%);mask-image:linear-gradient(to bottom,transparent 0,#000 40%)}
 .dock-in{position:relative;z-index:1}
 .disclaimer{text-align:center;color:var(--muted);font-size:12px;margin:18px 0 0}
+.disclaimer .visits{display:block;width:max-content;margin:6px auto 0;padding:2px 10px;border:1px solid var(--hair);border-radius:999px}
+/* small lists as chips (option c), long lists as a quiet full-row picker with a left chevron (option b) */
+.chipsrc{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px;min-height:0!important;padding:0!important;border:0!important}
+.seg.chips button{padding:6px 10px;font-family:var(--f-num)}
+.row.chips-wide{flex-wrap:wrap}
+.row.chips-wide .ctl{flex-basis:100%}
+.row.chips-wide .seg.chips{display:flex;flex-wrap:nowrap;width:100%}
+.row.chips-wide .seg.chips button{flex:1 1 auto;min-width:0;padding:6px 6px;font-family:inherit}
+.ctl.pick{flex:1 1 0;min-width:112px;justify-content:flex-end;position:relative}
+.ctl.pick select{width:100%!important;max-width:none;border:0;background:transparent none!important;box-shadow:none;padding:8px 2px 8px 20px;text-align:left;text-align-last:left;color:var(--fg);cursor:pointer}
+.ctl.pick select:has(option[value=""]:checked){color:var(--muted)}
+.ctl.pick::after{content:"";position:absolute;left:5px;top:50%;width:7px;height:7px;border-left:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:translateY(-50%) rotate(45deg);pointer-events:none}
+.ctl.pick:has(select:disabled)::after{opacity:.4}
 header.top .en p{font-family:var(--f-num);font-size:14px;margin-top:4px}
 header.top p.ar{margin:0 0 3px;font-size:14px}
 header.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
@@ -670,7 +685,7 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
       <div id="d-list"></div>
     </div>
   </section>
-  <p class="disclaimer">حاسبة غير رسمية · v1.2<span id="visits" hidden></span></p>
+  <p class="disclaimer">حاسبة غير رسمية · <bdi dir="ltr">v1.3</bdi><span id="visits" class="visits" hidden></span></p>
 </div>
 </div>
 
@@ -2503,6 +2518,28 @@ $('inc').addEventListener('change',e=>{S.inc=+e.target.value;S.scen=null;update(
 $('d-grade').addEventListener('change',e=>{S.scen.grade=+e.target.value;S.scen.p='custom';update();});
 $('d-title').addEventListener('change',e=>{S.scen.title=+e.target.value;S.scen.p='custom';update();});
 $('d-n').addEventListener('change',e=>{S.scen.n=+e.target.value;S.scen.p='custom';update();});
+/* pickers: the native <select> stays the source of truth; short lists get chips that mirror it, long ones a full-row picker */
+function chipify(sel,wide){
+  const box=document.createElement('div'); box.className='seg chips'; box.setAttribute('role','group');
+  const lb=sel.labels&&sel.labels[0]; if(lb){lb.id=lb.id||('lb-'+sel.id); box.setAttribute('aria-labelledby',lb.id);}
+  sel.classList.add('chipsrc'); sel.tabIndex=-1; sel.setAttribute('aria-hidden','true'); sel.after(box);
+  if(wide) sel.closest('.row').classList.add('chips-wide');
+  const sync=()=>{const cur=sel.selectedIndex>=0&&!sel.options[sel.selectedIndex].disabled?sel.value:null;
+    box.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===cur));b.disabled=sel.disabled;});};
+  const render=()=>{box.innerHTML='';
+    [...sel.options].forEach(o=>{if(o.disabled&&o.value==='') return;
+      const b=document.createElement('button'); b.type='button'; b.textContent=o.textContent; b.dataset.v=o.value;
+      b.addEventListener('click',()=>{if(sel.value===o.value) return; sel.value=o.value; sel.dispatchEvent(new Event('change',{bubbles:true}));});
+      box.appendChild(b);});
+    sync();};
+  const proto=HTMLSelectElement.prototype;
+  ['value','selectedIndex'].forEach(k=>{const P=Object.getOwnPropertyDescriptor(proto,k);
+    Object.defineProperty(sel,k,{configurable:true,get(){return P.get.call(sel);},set(v){P.set.call(sel,v);sync();}});});
+  new MutationObserver(render).observe(sel,{childList:true,attributes:true,attributeFilter:['disabled']});
+  sel.addEventListener('change',sync); render();
+}
+chipify($('inc'),true); chipify($('d-n'),true); chipify($('suppos'),true);
+['grade','title','ayarloc','d-grade','d-title'].forEach(id=>$(id).parentElement.classList.add('pick'));
 function syncInputs(){$('inc').value=S.inc==null?'':String(S.inc);
   ['shift','food','night','site','ayar','remote','screen','sup','pol','noise','danger','inf'].forEach(k=>{$('t-'+k).checked=!!S[k];});
   $('ayarloc').value=S.ayarloc;$('suppos').value=S.suppos;}
@@ -2578,7 +2615,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 if(/github\.io$/.test(location.hostname)){
   fetch('https://worth.goatcounter.com/counter/TOTAL.json').then(r=>r.ok?r.json():null).then(j=>{
     const n=j?parseInt(String(j.count).replace(/\D/g,''),10):0, el=$('visits');
-    if(el&&n>=100){el.textContent=' · '+n.toLocaleString('en-US')+' زائر';el.hidden=false;}
+    if(el&&n>=100){el.innerHTML='<bdi dir="ltr">'+n.toLocaleString('en-US')+'</bdi> زائر';el.hidden=false;}
   }).catch(()=>{});
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{try{window.scrollTo(0,0);}catch(e){}},300));
@@ -2766,7 +2803,8 @@ const GRID=(function(){
   function layout(){
     const tb=$('topbar'), nav=tb.querySelector('.steps');
     const topH=tb.offsetHeight; document.documentElement.style.setProperty('--topH',topH+'px');
-    const sh=Math.round(nav.getBoundingClientRect().top-30); // ground line sits above the title row document.documentElement.style.setProperty('--sceneH',sh+'px');
+    const sh=Math.round(nav.getBoundingClientRect().top-6); // ground line sits just above the steps, so the towers stand behind the title
+    document.documentElement.style.setProperty('--sceneH',sh+'px');
     DPR=Math.min(2,devicePixelRatio||1); W=innerWidth; H=sh+40;
     cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px'; cx.setTransform(DPR,0,0,DPR,0,0);
     const svg=scene.querySelector('svg'); M=svg.getScreenCTM();
