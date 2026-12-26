@@ -20,7 +20,7 @@
 <meta property="og:title" content="Worth. — See what you're really worth.">
 <meta property="og:description" content="راتبك وبدلاتك، بلمسة.">
 <meta property="og:url" content="https://theq8ai.github.io/worth/">
-<meta property="og:image" content="https://theq8ai.github.io/worth/og.png">
+<meta property="og:image" content="https://theq8ai.github.io/worth/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -538,6 +538,28 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
 #open-diff.lgdiff{isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
 #open-diff.lgdiff::after{display:none}
 #diffbd{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+/* glass halos must not make the page scrollable sideways */
+.wrap{overflow-x:clip}
+/* amount fields */
+.ded input.num{flex:none;width:110px;direction:ltr;text-align:left;font-family:var(--f-num)}
+/* the scene fades into mist where the header text sits, so both taglines stay readable */
+.scene svg{-webkit-mask-image:linear-gradient(#000 48%,rgba(0,0,0,.16) 74%);mask-image:linear-gradient(#000 48%,rgba(0,0,0,.16) 74%)}
+/* narrow phones: long job titles get the full row */
+@media (max-width:430px){.row-title{flex-wrap:wrap;row-gap:0}.row-title .ctl.pick{flex-basis:100%}.row-title .ctl.pick select{text-align:right;text-align-last:right;padding-right:0}}
+/* phone in landscape: one slim bar on top, one slim dock below (min-width keeps a portrait phone with its keyboard open out of this) */
+@media (orientation:landscape) and (max-height:500px) and (min-width:540px){
+  .scene,#kv,#bolt,header.top p{visibility:hidden}
+  header.top p{display:none}
+  .topbar{padding-top:max(6px, env(safe-area-inset-top, 0px));padding-bottom:4px}
+  .topbar .topin{display:flex;align-items:center;gap:16px;direction:ltr}
+  header.top{min-height:0;margin:0;padding:0;flex:none}
+  header.top h1{font-size:24px}
+  .steps-n{flex:1;direction:rtl}
+  .topbg{height:var(--topH,60px)!important}
+  .dock{padding-top:4px;padding-bottom:max(4px, env(safe-area-inset-bottom, 0px))}
+  .dock-in{padding:4px}
+  .dock .navbtn,.dock .resetbtn{padding-top:8px;padding-bottom:8px;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -579,7 +601,7 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
       <div class="row" id="row-grade"><div class="lbl"><label class="t" for="grade">الدرجة</label></div><div class="ctl"><select id="grade"></select></div></div>
       <div class="row" id="row-inc"><div class="lbl"><label class="t" for="inc">العلاوة</label><span class="h">من شهادة راتبك: «عدد العلاوات»</span></div>
         <div class="ctl"><select id="inc"><option value="" disabled>اختر</option><option value="0">أول مربوط</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div></div>
-      <div class="row"><div class="lbl"><label class="t" for="title">المسمى الوظيفي</label><span class="h" id="h-title"></span></div><div class="ctl"><select id="title" class="wide"></select></div></div>
+      <div class="row row-title"><div class="lbl"><label class="t" for="title">المسمى الوظيفي</label><span class="h" id="h-title"></span></div><div class="ctl"><select id="title" class="wide"></select></div></div>
       <div class="row"><div class="lbl"><span class="t">الحالة الاجتماعية</span></div><div class="ctl"><div class="seg" id="seg-mar"></div></div></div>
       <div class="row"><div class="lbl"><span class="t">عدد الأولاد</span><span class="h">50 د.ك لكل ولد، بحد أقصى 7</span></div>
         <div class="ctl"><div class="step"><button type="button" id="kids-m" aria-label="إنقاص">−</button><output id="kids">0</output><button type="button" id="kids-p" aria-label="زيادة">+</button></div></div></div>
@@ -651,10 +673,8 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
       <table class="slip" id="o-slip"></table>
     </div>
     <div class="glass card">
-      <h2>الاستقطاعات</h2>
-      <table class="slip" id="o-ins-tbl"></table>
+      <h2>خصومات أخرى<small>قرض، نفقة، أو أي خصم ثاني</small></h2>
       <div class="row" style="flex-direction:column;align-items:stretch">
-        <div class="lbl"><span class="t">خصومات أخرى</span><span class="h">قرض، نفقة، أو أي خصم ثاني</span></div>
         <div id="dedlist"></div>
         <div><button type="button" class="addbtn" id="addded">+ إضافة خصم</button></div>
       </div>
@@ -667,6 +687,16 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
 
   <!-- Diff -->
   <section class="view stack" id="vd" hidden>
+    <div class="glass dhero" aria-live="polite">
+      <div class="eyebrow">الفرق بالصافي الشهري</div>
+      <div><span class="dnet" id="d-net">0.000</span> <span style="color:var(--muted)">د.ك</span></div>
+      <div class="split">
+        <div><small>قبل التأمينات</small><strong id="d-gross">0.000</strong></div>
+        <div><small>التأمينات</small><strong id="d-ins">0.000</strong></div>
+        <div><small>بالسنة (صافي)</small><strong id="d-year">0.000</strong></div>
+      </div>
+      <div class="chips" id="d-chips"></div>
+    </div>
     <div class="glass card">
       <h2>الفرق لو تغير وضعك<small>اختر سيناريو أو عدّله بنفسك. البدلات نفس اختياراتك</small></h2>
       <button type="button" class="preset star" data-p="title"><span class="st-t">الفرق بتغير المسمى</span><span class="st-s" id="star-sub">—</span></button>
@@ -683,24 +713,14 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
       <div class="row"><div class="lbl"><span class="t">الفئة</span></div><div class="ctl"><div class="seg" id="seg-dcat"></div></div></div>
       <div class="row"><div class="lbl"><label class="t" for="d-grade">الدرجة</label></div><div class="ctl"><select id="d-grade"></select></div></div>
       <div class="row"><div class="lbl"><label class="t" for="d-n">العلاوة</label></div><div class="ctl"><select id="d-n"><option value="0">أول مربوط</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div></div>
-      <div class="row"><div class="lbl"><label class="t" for="d-title">المسمى</label></div><div class="ctl"><select id="d-title" class="wide"></select></div></div>
-    </div>
-    <div class="glass dhero" aria-live="polite">
-      <div class="eyebrow">الفرق بالصافي الشهري</div>
-      <div><span class="dnet" id="d-net">0.000</span> <span style="color:var(--muted)">د.ك</span></div>
-      <div class="split">
-        <div><small>قبل التأمينات</small><strong id="d-gross">0.000</strong></div>
-        <div><small>التأمينات</small><strong id="d-ins">0.000</strong></div>
-        <div><small>بالسنة (صافي)</small><strong id="d-year">0.000</strong></div>
-      </div>
-      <div class="chips" id="d-chips"></div>
+      <div class="row row-title"><div class="lbl"><label class="t" for="d-title">المسمى</label></div><div class="ctl"><select id="d-title" class="wide"></select></div></div>
     </div>
     <div class="glass card">
       <h2>البنود اللي تتغير</h2>
       <div id="d-list"></div>
     </div>
   </section>
-  <p class="disclaimer">حاسبة غير رسمية · <bdi dir="ltr">v1.4</bdi><span id="visits" class="visits" hidden></span></p>
+  <p class="disclaimer">حاسبة غير رسمية · <bdi dir="ltr">v1.5</bdi><span id="visits" class="visits" hidden></span></p>
   <div class="maker"><span>تطوير</span><button type="button" id="mk-open" aria-haspopup="dialog" aria-label="ALBALLAM، معلومات التواصل"><svg class="mk-l" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 20 3284 848" role="img" aria-label="ALBALLAM"><title>ALBALLAM</title><path fill="#5A0F1F" d="M175.0 759.6C255.0 520.0 470.0 215.0 735.0 30.0C640.0 245.0 665.0 470.0 790.0 715.9C594.9 801.3 360.9 803.7 175.0 759.6Z"/><path fill="#F5EDE0" d="M275.0 728.0C345.0 580.0 475.0 410.0 618.0 290.0C562.0 430.0 580.0 570.0 640.0 694.0C520.0 650.0 385.0 662.0 275.0 728.0Z"/><path fill="#B8834F" d="M60.0 748.0C300.0 842.0 690.0 850.0 940.0 650.0C730.0 902.0 300.0 912.0 60.0 748.0Z"/><g fill="#5A0F1F" transform="translate(1110 515) scale(0.64599)"><path fill-rule="evenodd" transform="translate(0 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(534 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(915 0)" d="M0 0H130C210 0 262 38 262 92C262 130 242 156 216 169C262 182 298 220 298 272C298 345 240 387 155 387H2Q8 365 8 340V50Q8 20 0 0ZM82 45H115C158 45 184 66 184 100C184 142 146 161 82 161ZM82 200Q102 195 125 195C180 195 218 226 218 270C218 312 180 338 125 338Q102 338 82 334Z"/><path fill-rule="evenodd" transform="translate(1297 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(1819 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(2192 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(2505 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(3027 0)" d="M2 0C45 10 80 40 110 80L198 192L288 80C318 40 353 10 396 0V340Q396 370 401 387H318Q325 365 325 340V139L212 292Q198 308 184 292L73 139V340Q73 370 78 387H0Q5 365 5 340V50Q5 20 2 0Z"/></g></svg><svg class="mk-d" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 20 3284 848" role="img" aria-label="ALBALLAM"><title>ALBALLAM</title><path fill="#F5EDE0" fill-rule="evenodd" d="M175.0 759.6C255.0 520.0 470.0 215.0 735.0 30.0C640.0 245.0 665.0 470.0 790.0 715.9C594.9 801.3 360.9 803.7 175.0 759.6ZM275.0 728.0C345.0 580.0 475.0 410.0 618.0 290.0C562.0 430.0 580.0 570.0 640.0 694.0C520.0 650.0 385.0 662.0 275.0 728.0Z"/><path fill="#B8834F" d="M60.0 748.0C300.0 842.0 690.0 850.0 940.0 650.0C730.0 902.0 300.0 912.0 60.0 748.0Z"/><g fill="#F5EDE0" transform="translate(1110 515) scale(0.64599)"><path fill-rule="evenodd" transform="translate(0 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(534 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(915 0)" d="M0 0H130C210 0 262 38 262 92C262 130 242 156 216 169C262 182 298 220 298 272C298 345 240 387 155 387H2Q8 365 8 340V50Q8 20 0 0ZM82 45H115C158 45 184 66 184 100C184 142 146 161 82 161ZM82 200Q102 195 125 195C180 195 218 226 218 270C218 312 180 338 125 338Q102 338 82 334Z"/><path fill-rule="evenodd" transform="translate(1297 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(1819 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(2192 0)" d="M0 0H90Q83 20 83 50V329C140 331 200 328 249 318L230 387H3Q9 365 9 340V50Q9 20 0 0Z"/><path fill-rule="evenodd" transform="translate(2505 0)" d="M0 387L197 8Q207 -8 217 8L414 387H336L322 357C300 312 262 279 207 279C152 279 114 312 92 357L78 387ZM207 115L141 248Q207 234 273 248Z"/><path fill-rule="evenodd" transform="translate(3027 0)" d="M2 0C45 10 80 40 110 80L198 192L288 80C318 40 353 10 396 0V340Q396 370 401 387H318Q325 365 325 340V139L212 292Q198 308 184 292L73 139V340Q73 370 78 387H0Q5 365 5 340V50Q5 20 2 0Z"/></g></svg></button></div>
 </div>
 </div>
@@ -2396,9 +2416,23 @@ const KEY='mew-salary-v2';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 try{const raw=localStorage.getItem(KEY); if(raw){const o=JSON.parse(raw); S=Object.assign(clone(DEF),o); if(o.incv!==2){S.inc=null;S.incv=2;S.scen=null;}}}catch(e){}
+/* qualification reward and supervision allowance exist for engineers only: never carry them, hidden, into a technician profile */
+function dropEngOnly(){if(S.cat==='tech'){S.qual='none';S.sup=false;}}
+dropEngOnly();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 const $=id=>document.getElementById(id);
+/* Amount fields: accept Arabic/Persian digits and separators, never a negative */
+function cleanAmt(v){return String(v==null?'':v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/[،٬]/g,',').replace(/[^\d.,]/g,'');}
+function normAmt(v){ // «1,500» is a thousands separator, «12,5» and «0,500» are decimals
+  let t=cleanAmt(v); t=/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t)?t.replace(/,/g,''):t.replace(/,/g,'.');
+  const n=parseFloat(t); return isFinite(n)?String(Math.round(n*1000)/1000):'';}
+const amt=v=>parseFloat(normAmt(v))||0;
+function wireAmt(el,set){
+  el.value=cleanAmt(el.value);
+  el.addEventListener('input',()=>{const c=cleanAmt(el.value); if(c!==el.value){const p=cleanAmt(el.value.slice(0,el.selectionStart)).length; el.value=c; try{el.setSelectionRange(p,p);}catch(e){}} set(el.value);});
+  el.addEventListener('blur',()=>{const n=normAmt(el.value); if(n!==el.value){el.value=n; set(n);}});
+}
 const r3=x=>Math.round(x*1000)/1000;
 const fmt=x=>(Math.round(x*1000)/1000).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
 const sgn=x=>(x>0.0005?'+':x<-0.0005?'−':'')+fmt(Math.abs(x));
@@ -2443,7 +2477,7 @@ function buildItems(P){
   if(S.inf) add('inf','بدل عدوى',35,'s');
   if(S.site) add('sit','بدل الموقع',A.site,'o');
   if(S.shift){ add('shf','بدل النوبة',A.shift,'o'); if(S.food) add('fod','بدل الطعام',A.food,'o'); if(S.night) add('ngt','بدل السهر',A.night,'o'); }
-  (S.extra||[]).forEach((x,i)=>{const v=parseFloat(x.a); if(isFinite(v)&&v>0) add('ex'+i,(x.n||'').trim()||'بدل إضافي',v,x.ins?'s':'o',!!x.ins);});
+  (S.extra||[]).forEach((x,i)=>{const v=amt(x.a); if(v>0) add('ex'+i,(x.n||'').trim()||'بدل إضافي',v,x.ins?'s':'o',!!x.ins);});
   return it;
 }
 function totals(it){
@@ -2453,7 +2487,7 @@ function totals(it){
   const bI=Math.min(sumB,1500), sI=Math.min(supp,1250);
   const ins=[['تأمين أساسي (5%)',r3(bI*.05)],['تأمين تكميلي (5%)',r3(sI*.05)],['صندوق زيادة المعاشات (2.5%)',r3(Math.min(bI+sI,2750)*.025)],['صندوق المكافأة المالية (2.5%)',r3(bI*.025)]];
   const insT=ins.reduce((a,x)=>a+x[1],0);
-  const oth=S.other.reduce((a,x)=>a+(parseFloat(x.a)||0),0);
+  const oth=S.other.reduce((a,x)=>a+amt(x.a),0);
   return {sumB,sumS,supp,tblT:sumB+sumS,outT,ins,insT,oth,gross:sumB+sumS+outT,net:sumB+sumS+outT-insT-oth};
 }
 
@@ -2509,7 +2543,7 @@ function rebuildDiffSelects(){
   $('d-n').value=String(S.scen.n);
 }
 
-seg('seg-cat',[{v:'tech',l:'فني'},{v:'eng',l:'مهندس'}],()=>S.cat,v=>{if(S.cat!==v){S.cat=v;S.title=null;S.scen=null;rebuildCat();}});
+seg('seg-cat',[{v:'tech',l:'فني'},{v:'eng',l:'مهندس'}],()=>S.cat,v=>{if(S.cat!==v){S.cat=v;S.title=null;S.scen=null;dropEngOnly();rebuildCat();syncInputs();}});
 seg('seg-mar',[{v:'m',l:'متزوج'},{v:'s',l:'أعزب'}],()=>S.mar,v=>S.mar=v);
 seg('seg-qual',[{v:'none',l:'بكالوريوس'},{v:'ms',l:'ماجستير'},{v:'phd',l:'دكتوراه'}],()=>S.qual,v=>S.qual=v);
 seg('seg-rem',[{v:'0',l:'الأولى'},{v:'1',l:'الثانية'}],()=>S.rem,v=>S.rem=+v);
@@ -2584,12 +2618,12 @@ function renderDed(){
   const box=$('dedlist'); box.innerHTML='';
   S.other.forEach((d,i)=>{
     const row=document.createElement('div'); row.className='ded';
-    row.innerHTML='<input type="text" id="dn'+i+'" placeholder="اسم الخصم" aria-label="اسم الخصم"><input type="number" id="da'+i+'" inputmode="decimal" min="0" step="0.001" placeholder="0.000" aria-label="المبلغ"><button type="button" aria-label="حذف">×</button>';
+    row.innerHTML='<input type="text" id="dn'+i+'" placeholder="اسم الخصم" aria-label="اسم الخصم"><input type="text" class="num" id="da'+i+'" inputmode="decimal" autocomplete="off" placeholder="0.000" aria-label="المبلغ"><button type="button" aria-label="حذف">×</button>';
     box.appendChild(row);
     const n=row.children[0], a=row.children[1];
     n.value=d.n||''; a.value=d.a||'';
     n.addEventListener('input',()=>{S.other[i].n=n.value;update();});
-    a.addEventListener('input',()=>{S.other[i].a=a.value;update();});
+    wireAmt(a,v=>{if(S.other[i]===d){d.a=v;update();}});
     row.children[2].addEventListener('click',()=>{S.other.splice(i,1);renderDed();update();});
   });
 }
@@ -2600,13 +2634,13 @@ function renderEx(){
   const box=$('exlist'); box.innerHTML=''; if(!Array.isArray(S.extra)) S.extra=[];
   S.extra.forEach((d,i)=>{
     const row=document.createElement('div'); row.className='exrow';
-    row.innerHTML='<div class="ded"><input type="text" id="en'+i+'" placeholder="اسم البدل" aria-label="اسم البدل"><input type="number" id="ea'+i+'" inputmode="decimal" min="0" step="0.001" placeholder="0.000" aria-label="المبلغ"><button type="button" aria-label="حذف">×</button></div>'+
+    row.innerHTML='<div class="ded"><input type="text" id="en'+i+'" placeholder="اسم البدل" aria-label="اسم البدل"><input type="text" class="num" id="ea'+i+'" inputmode="decimal" autocomplete="off" placeholder="0.000" aria-label="المبلغ"><button type="button" aria-label="حذف">×</button></div>'+
       '<div class="exins"><span>يدخل بالتأمينات</span><label class="sw"><input type="checkbox" switch aria-label="يدخل بالتأمينات"><span></span></label></div>';
     box.appendChild(row);
     const n=row.querySelector('#en'+i), a=row.querySelector('#ea'+i), del=row.querySelector('.ded button'), sw=row.querySelector('.sw input');
     n.value=d.n||''; a.value=d.a||''; sw.checked=!!d.ins;
     n.addEventListener('input',()=>{S.extra[i].n=n.value;update();});
-    a.addEventListener('input',()=>{S.extra[i].a=a.value;update();});
+    wireAmt(a,v=>{if(S.extra[i]===d){d.a=v;update();}});
     sw.addEventListener('change',()=>{S.extra[i].ins=sw.checked;update();});
     del.addEventListener('click',()=>{S.extra.splice(i,1);renderEx();update();});
   });
@@ -2781,14 +2815,11 @@ function update(nav){
     h+='<tr class="tot"><td>إجمالي الاستحقاقات</td><td>'+fmt(R.tblT)+'</td></tr>';
     h+='<tr class="grp"><td colspan="2">الاستقطاعات</td></tr>';
     R.ins.forEach(x=>{h+='<tr><td>'+x[0]+'</td><td class="neg">−'+fmt(x[1])+'</td></tr>';});
-    S.other.forEach(d=>{const a=parseFloat(d.a)||0;if(a)h+='<tr><td>'+esc(d.n||'خصم')+'</td><td class="neg">−'+fmt(a)+'</td></tr>';});
+    S.other.forEach(d=>{const a=amt(d.a);if(a)h+='<tr><td>'+esc(d.n||'خصم')+'</td><td class="neg">−'+fmt(a)+'</td></tr>';});
     h+='<tr class="tot"><td>صافي الراتب</td><td>'+fmt(R.tblT-R.insT-R.oth)+'</td></tr>';
     const out=items.filter(x=>x.grp==='o');
     if(out.length){h+='<tr class="grp"><td colspan="2">بدلات خارج الجدول</td></tr>';out.forEach(x=>{h+='<tr><td>'+x.l+'</td><td>'+fmt(x.v)+'</td></tr>';});
       h+='<tr class="tot"><td>الصافي مع البدلات</td><td>'+fmt(R.net)+'</td></tr>';}
-    let ih='';R.ins.forEach(x=>{ih+='<tr><td>'+x[0]+'</td><td class="neg">−'+fmt(x[1])+'</td></tr>';});
-    ih+='<tr class="tot"><td>إجمالي التأمينات</td><td>'+fmt(R.insT)+'</td></tr>';
-    $('o-ins-tbl').innerHTML=ih;
   }
   $('o-slip').innerHTML=h;
 
@@ -2819,7 +2850,7 @@ const GRID=(function(){
   function layout(){
     const tb=$('topbar'), nav=tb.querySelector('.steps');
     const topH=tb.offsetHeight; document.documentElement.style.setProperty('--topH',topH+'px');
-    const sh=Math.round(nav.getBoundingClientRect().top-6); // ground line sits just above the steps, so the towers stand behind the title
+    const sh=Math.max(0,Math.round(nav.getBoundingClientRect().top-6)); // ground line sits just above the steps, so the towers stand behind the title
     document.documentElement.style.setProperty('--sceneH',sh+'px');
     DPR=Math.min(2,devicePixelRatio||1); W=innerWidth; H=sh+40;
     cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px'; cx.setTransform(DPR,0,0,DPR,0,0);
@@ -3033,5 +3064,18 @@ update();
     navigator.clipboard.writeText(m.textContent).then(function(){c.textContent='تم النسخ';},pick);
   });
 })();</script>
+<script>
+/* offline copy (sw.js): network first, so a new version always wins when there is a connection */
+if('serviceWorker' in navigator&&/^http/.test(location.protocol)) addEventListener('load',function(){
+  navigator.serviceWorker.register('sw.js').then(function(){return document.fonts.ready;}).then(function(){return navigator.serviceWorker.ready;}).then(function(r){
+    var css=document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]'); if(!css||!r.active) return;
+    return fetch(css.href).then(function(x){return x.text();}).then(function(t){ // keep only the font files this page really used
+      var all=(t.match(/url\([^)]+\)/g)||[]).map(function(u){return u.slice(4,-1).replace(/["']/g,'');}), faces=Array.from(document.fonts);
+      var used=all.length===faces.length?all.filter(function(u,i){return faces[i].status==='loaded';}):all;
+      r.active.postMessage({fonts:[css.href].concat(used)});
+    });
+  }).catch(function(){});
+});
+</script>
 </body>
 </html>
