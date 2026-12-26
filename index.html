@@ -538,6 +538,12 @@ table.slip{width:100%;border-collapse:collapse;font-size:14px}
 #open-diff.lgdiff{isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
 #open-diff.lgdiff::after{display:none}
 #diffbd{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+/* contact card: ALBALLAM's burgundy with the reversed logo, the same in light and dark */
+.mkcard{overflow:hidden;border-color:rgba(184,131,79,.55)}
+.mkcard .maker{margin:-24px -20px 22px;padding:44px 20px 40px;background:#5A0F1F;border-bottom:1.5px solid #B8834F}
+.mkcard .maker .mk-l{display:none!important} .mkcard .maker .mk-d{display:block!important}
+.mkcard .maker svg{width:200px}
+@media (max-height:500px){.mkcard{overflow:hidden auto} .mkcard .maker{padding:24px 20px 20px;margin-bottom:14px} .mkcard .mkmail{margin:10px 0}}
 /* glass halos must not make the page scrollable sideways */
 .wrap{overflow-x:clip}
 /* amount fields */
@@ -3018,11 +3024,19 @@ function drawP(p,x,y,alpha){
   ctx.globalAlpha=alpha; ctx.drawImage(sp.cv,-sp.w*p.s/2,-sp.h*p.s/2,sp.w*p.s,sp.h*p.s);
   ctx.restore();
 }
+/* logo clear space: notes and coins fade out before they reach the ALBALLAM logo in the footer */
+const mkBtn=$('mk-open'); let mkR=null;
+function readLogo(){const v=[...mkBtn.children].find(e=>getComputedStyle(e).display!=='none'), r=v&&v.getBoundingClientRect(); mkR=r&&r.width&&r.top<H+60?r:null;}
+function clearOf(x,y){ if(!mkR) return 1;
+  const dx=Math.max(mkR.left-x,0,x-mkR.right), dy=Math.max(mkR.top-y,0,y-mkR.bottom); return Math.max(0,Math.min(1,(Math.hypot(dx,dy)-46)/34)); }
+function drawAll(){readLogo(); for(const p of parts){const x=p.x+Math.sin(p.ph)*p.amp, k=clearOf(x,p.y); if(k>0) drawP(p,x,p.y,p.a*k);}}
+$('scroller').addEventListener('scroll',()=>{if(RM.matches){ctx.clearRect(0,0,W,H);drawAll();}},{passive:true});
 function frame(t){
   if(!running) return;
   const dt=Math.min(.05,(t-(lastT||t))/1000); lastT=t;
   ctx.clearRect(0,0,W,H);
-  for(const p of parts){p.y+=p.vy*dt;p.ph+=dt*.55;p.rot+=p.vr*dt;p.fl+=p.vf*dt;if(p.y<-50)Object.assign(p,mk(H+50));drawP(p,p.x+Math.sin(p.ph)*p.amp,p.y,p.a);}
+  for(const p of parts){p.y+=p.vy*dt;p.ph+=dt*.55;p.rot+=p.vr*dt;p.fl+=p.vf*dt;if(p.y<-50)Object.assign(p,mk(H+50));}
+  drawAll();
   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.life-=dt;if(b.life<=0){bursts.splice(i,1);continue;}
     b.vx*=.985;b.vy=b.vy*.985-26*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;b.fl+=b.vf*dt*2;drawP(b,b.x,b.y,Math.min(1,b.life/b.max)*.9);}
   requestAnimationFrame(frame);
@@ -3032,7 +3046,7 @@ function burst(el){
   const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>H) return;
   for(let i=0;i<8;i++){const p=mk();p.x=r.left+r.width*(.2+Math.random()*.6);p.y=r.top+r.height/2;p.vx=(Math.random()-.5)*130;p.vy=-(60+Math.random()*90);p.vr=(Math.random()-.5)*2.5;p.life=p.max=1.4+Math.random()*.7;bursts.push(p);}
 }
-function startMotion(){ if(RM.matches){running=false;ctx.clearRect(0,0,W,H);parts.forEach(p=>drawP(p,p.x,p.y,p.a));return;} if(!running){running=true;lastT=0;requestAnimationFrame(frame);} }
+function startMotion(){ if(RM.matches){running=false;ctx.clearRect(0,0,W,H);drawAll();return;} if(!running){running=true;lastT=0;requestAnimationFrame(frame);} }
 buildSprites(); resize(); seed(); startMotion();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>GRID.build());
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{buildSprites();parts.forEach(p=>p.sp=pick());if(RM.matches)startMotion();});
